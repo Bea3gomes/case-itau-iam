@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Itaú · Gestão de Identidades</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* --- Variáveis Corporativas --- */
+        :root {
+            --itau-orange: #EC7000;
+            --itau-orange-hover: #D96600;
+            --bg-color: #F4F6F8;
+            --sidebar-bg: #FFFFFF;
+            --text-main: #111827;
+            --text-muted: #6B7280;
+            --border-color: #E5E7EB;
+            --input-border: #D1D5DB;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { display: flex; height: 100vh; background-color: var(--bg-color); color: var(--text-main); overflow: hidden; }
+
+        /*  Estrutura de Telas */
+        .app-view { display: none; width: 100%; height: 100vh; }
+        .app-view.active { display: flex; }
+
+        /* TELA 1: LOGIN*/
+        #view-login { justify-content: center; align-items: center; background-color: var(--sidebar-bg); }
+        .login-box { 
+            position: relative;
+            width: 100%; 
+            max-width: 380px; 
+            padding: 40px; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            text-align: center; 
+        }        
+        .login-logo { width: 80px; height: 80px; margin-bottom: 28px; display: flex; align-items: center; justify-content: center; }
+        .login-box h1 { font-size: 22px; font-weight: 700; color: var(--text-main); margin-bottom: 6px; letter-spacing: -0.5px; }
+        .login-box > p { color: var(--text-muted); font-size: 14px; margin-bottom: 32px; }
+        .login-box form { width: 100%; text-align: left; }
+        .login-link { text-align: center; margin-top: 24px; font-size: 14px; font-weight: 600; width: 100%; }
+        .login-link a { color: var(--itau-orange); text-decoration: none; cursor: pointer; transition: 0.2s; }
+        .login-link a:hover { color: var(--itau-orange-hover); text-decoration: underline; }
+
+        /*TELA 2: DASHBOARD (Público ou Admin) */
+        .sidebar { width: 260px; background-color: var(--sidebar-bg); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; justify-content: space-between; z-index: 10; transition: transform 0.3s ease; }
+        .sidebar.hidden { display: none; }
+        .logo-area { background-color: #FFFFFF; padding: 24px; display: flex; justify-content: center; align-items: center; border-bottom: 1px solid var(--border-color); }
+        .logo-box-side { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
+        
+        .menu { padding: 24px 0; display: flex; flex-direction: column; gap: 4px; }
+        .menu-item { padding: 12px 24px; color: var(--text-muted); text-decoration: none; display: flex; align-items: center; gap: 12px; font-weight: 500; font-size: 14px; cursor: pointer; border-right: 4px solid transparent; }
+        .menu-item:hover { background-color: #F9FAFB; color: var(--text-main); }
+        .menu-item.active { background-color: #FFF7F0; color: var(--itau-orange); border-right: 4px solid var(--itau-orange); font-weight: 600; }
+        .sidebar-footer { padding: 24px; font-size: 12px; color: var(--text-muted); border-top: 1px solid var(--border-color); }
+
+        .main-content { flex: 1; display: flex; flex-direction: column; overflow-y: auto; background-color: var(--bg-color); }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; padding: 24px 40px; }
+        .header.hidden { display: none; }
+        .header-title h1 { font-size: 20px; font-weight: 700; color: var(--text-main); letter-spacing: -0.5px; }
+        .header-title p { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+        
+        .user-profile { display: flex; align-items: center; gap: 16px; }
+        .avatar { width: 42px; height: 42px; background-color: #FFE4CC; color: var(--itau-orange); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-weight: 600; font-size: 14px; }
+        .user-info span { display: block; font-size: 14px; font-weight: 600; }
+        .user-info small { font-size: 12px; color: var(--text-muted); }
+
+        .public-header-logo { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
+
+        .module-section { display: none; }
+        .module-section.active { display: block; }
+        
+        .card { background-color: #FFFFFF; margin: 0 40px 40px 40px; padding: 40px; border-radius: 16px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04); border: 1px solid var(--border-color); max-width: 900px; }
+        .card h2 { color: var(--text-main); font-size: 22px; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.5px; }
+        .card p { color: var(--text-muted); margin-bottom: 32px; font-size: 14px; }
+        .section-title { font-size: 15px; color: var(--itau-orange); margin: 32px 0 20px 0; font-weight: 700; padding-bottom: 8px; border-bottom: 1px solid var(--border-color); }
+        .section-title:first-of-type { margin-top: 0; }
+        
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+        .form-group { display: flex; flex-direction: column; }
+        .full-width { grid-column: span 2; }
+        .small-field { grid-column: span 1; }
+        .form-group label { font-size: 13px; font-weight: 600; margin-bottom: 8px; color: #374151; }
+        .form-group label span { color: var(--itau-orange); }
+        input { padding: 12px 16px; border: 1px solid var(--input-border); border-radius: 8px; font-size: 14px; color: var(--text-main); outline: none; width: 100%; transition: all 0.2s ease; background-color: #FAFAFA; }
+        input:focus { border-color: var(--itau-orange); background-color: #FFFFFF; box-shadow: 0 0 0 3px rgba(236, 112, 0, 0.15); }
+        .cep-group { display: grid; grid-template-columns: 1fr auto; gap: 12px; }
+        
+        .btn-primary { width: 100%; padding: 12px 24px; border: none; background: var(--itau-orange); color: #FFFFFF; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer; transition: all 0.2s ease; display: flex; justify-content: center; align-items: center; gap: 8px; }
+        .btn-primary:hover { background: var(--itau-orange-hover); }
+        .btn-secondary { padding: 12px 28px; border: 1px solid var(--input-border); background: #FFFFFF; color: var(--text-main); border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer; transition: all 0.2s ease; }
+        .btn-secondary:hover { background: #F3F4F6; }
+        .btn-outline { padding: 0 24px; border: 1px solid var(--itau-orange); background: transparent; color: var(--itau-orange); border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer; transition: all 0.2s ease; white-space: nowrap; }
+        .btn-outline:hover { background: #FFF7F0; }
+        .form-actions { display: flex; justify-content: flex-end; gap: 16px; margin-top: 48px; padding-top: 24px; }
+
+        .table-container { overflow-x: auto; margin-top: 24px; border: 1px solid var(--border-color); border-radius: 8px; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th { background-color: #F9FAFB; padding: 16px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); border-bottom: 1px solid var(--border-color); }
+        td { padding: 16px; font-size: 14px; color: var(--text-main); border-bottom: 1px solid var(--border-color); }
+        tr:hover { background-color: #F9FAFB; }
+        .tag-login { background-color: #FFF3E5; color: var(--itau-orange); padding: 4px 10px; border-radius: 6px; font-weight: 700; font-size: 12px; font-family: monospace; border: 1px solid #FFD9B3; }
+        .loading-msg { text-align: center; padding: 40px; color: var(--text-muted); }
+        
+        .helper { 
+            display: none; 
+            padding: 12px; 
+            border-radius: 8px; 
+            font-size: 13px; 
+            font-weight: 600; 
+            margin-top: 16px; 
+            transition: opacity 0.5s ease;
+        }   
+        #login-error {
+            display: none;
+            position: absolute;
+            top: 405px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 320px;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            background: #FEF2F2;
+            color: #DC2626;
+            border: 1px solid #FECACA;
+            text-align: center;
+            z-index: 100;
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.15);
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translate(-50%, -10px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+        .helper.success { display: block; background: #F0FDF4; color: #16A34A; border: 1px solid #BBF7D0; }
+        .helper.error { display: block; background: #FEF2F2; color: #DC2626; border: 1px solid #FECACA; }
+        /* Espaço reservado para o erro */
+        .helper-container {
+            height: 40px;
+            margin-bottom: 15px;
+            width: 100%;
+        }
+
+        .error-msg {
+            color: #DC2626;
+            font-size: 14px;
+            visibility: hidden;
+        }
+        .error-msg.active {
+            visibility: visible;
+        }
+        .error-msg.success {
+            color: #16A34A;
+            visibility: visible;
+        }
+
+        /* MODAL (POP-UP) MODERNO */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-container {
+            background-color: white;
+            border-radius: 24px;
+            max-width: 450px;
+            width: 90%;
+            padding: 32px;
+            text-align: center;
+            box-shadow: 0 20px 35px -8px rgba(0, 0, 0, 0.3);
+            animation: modalFadeIn 0.3s ease-out;
+        }
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .modal-icon {
+            background-color: #E6F7E6;
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            font-size: 36px;
+            color: #2E7D32;
+        }
+        .modal-container h3 {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            color: var(--text-main);
+        }
+        .modal-info {
+            background-color: #F9FAFB;
+            border-radius: 16px;
+            padding: 16px;
+            margin: 20px 0;
+            text-align: left;
+        }
+        .modal-info p {
+            margin: 8px 0;
+            font-size: 15px;
+        }
+        .modal-info strong {
+            color: var(--itau-orange);
+        }
+        .modal-btn {
+            background-color: var(--itau-orange);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 40px;
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.2s;
+        }
+        .modal-btn:hover {
+            background-color: var(--itau-orange-hover);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Modal (pop-up) -->
+    <div id="successModal" class="modal-overlay">
+        <div class="modal-container">
+            <div class="modal-icon">✓</div>
+            <h3>Cadastro realizado!</h3>
+            <div class="modal-info">
+                <p><strong>Login gerado:</strong> <span id="modalLogin"></span></p>
+                <p><strong>Senha provisória:</strong> <span id="modalSenha"></span></p>
+                <p style="font-size: 13px; color: #6B7280; margin-top: 12px;">Utilize essas credenciais para acessar o sistema.</p>
+            </div>
+            <button class="modal-btn" id="closeModalBtn">Retornar ao login</button>
+        </div>
+    </div>
+
+    <div id="view-login" class="app-view active">
+        <div class="login-box">
+            <div class="login-logo"><img src="./logo.png" alt="Itaú" style="width:80px;height:80px;object-fit:contain;"></div>
+            <h1>Acesso Restrito IAM</h1>
+            <p>Insira suas credenciais corporativas.</p>
+            <form id="form-login">
+                <div class="form-group" style="margin-bottom: 16px;">
+                    <label>Usuário</label>
+                    <input type="text" id="login-user" placeholder="Digite seu usuário (ex: admin)">
+                </div>
+                <div class="form-group" style="margin-bottom: 24px;">
+                    <label>Senha</label>
+                    <input type="password" id="login-pass" placeholder="••••••••">
+                </div>
+                <button type="button" class="btn-primary" onclick="fazerLogin()">Entrar</button>
+                <div id="login-error">Usuário ou senha inválidos.</div>
+            </form>
+            <div class="login-link">
+                Ainda não tem cadastro? <a onclick="acessarCadastroPublico()">Solicite seu acesso</a>
+            </div>
+        </div>
+    </div>
+
+    <div id="view-app" class="app-view">
+        <aside class="sidebar" id="sidebar-admin">
+            <div>
+                <div class="logo-area">
+                    <div class="logo-box-side"><img src="./logo.png" alt="Itaú" style="width:44px;height:44px;object-fit:contain;"></div>
+                </div>
+                <nav class="menu">
+                    <a onclick="mudarModulo('cadastro')" id="menu-cadastro" class="menu-item active">Cadastro de Pessoa</a>
+                    <a onclick="mudarModulo('lista')" id="menu-lista" class="menu-item">Pessoas Cadastradas</a>
+                    <a onclick="deslogar()" class="menu-item">Sair</a>
+                </nav>
+            </div>
+            <div class="sidebar-footer">
+                <strong>Cyber Proteger</strong><br>Itaú Unibanco
+            </div>
+        </aside>
+        <main class="main-content">
+            <header class="header" id="header-admin">
+                <div class="header-title">
+                    <h1>Gestão de Identidades</h1>
+                    <p>Painel de Controle IAM</p>
+                </div>
+                <div class="user-profile">
+                    <div class="avatar" id="avatar-iniciais">BG</div> 
+                    <div class="user-info">
+                        <span id="nome-exibido">Beatriz Gomes</span>
+                        <small>Seja Bem-Vindo(a)!</small>
+                    </div>
+                </div>
+            </header>
+            <header class="header hidden" id="header-public">
+                <div class="public-header-logo"><img src="./logo.png" alt="Itaú" style="width:40px;height:40px;object-fit:contain;"></div>
+                <div>
+                    <a onclick="voltarAoLogin()" style="color: var(--itau-orange); font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none;">&larr; Voltar ao Login</a>
+                </div>
+            </header>
+
+            <div id="modulo-cadastro" class="module-section active">
+                <div class="card" style="margin: 0 auto 40px auto;">
+                    <h2>Cadastro de Pessoa</h2>
+                    <p>Preencha os dados abaixo para gerar um novo login IAM.</p>
+                    <form id="form-cadastro">
+                        <div class="section-title">Dados pessoais</div>
+                        <div class="form-grid">
+                            <div class="form-group" style="grid-column: span 2;">
+                                <label>Nome completo <span>*</span></label>
+                                <input type="text" id="nome" placeholder="Digite o nome completo" required autocomplete="off" style="text-transform: uppercase;">
+                            </div>
+                            <div class="form-group">
+                                <label>Tipo de Documento <span>*</span></label>
+                                <select id="tipo-doc" onchange="atualizarMascaraDoc()" style="padding: 12px; border: 1px solid var(--input-border); border-radius: 8px;">
+                                    <option value="cpf">CPF</option>
+                                    <option value="rg">RG</option>
+                                    <option value="cnh">CNH</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label id="label-doc">CPF <span>*</span></label>
+                                <input type="text" id="documento" placeholder="000.000.000-00" maxlength="14" required>
+                            </div>
+                            <div class="form-group">
+                                <label>E-mail <span>*</span></label>
+                                <input type="email" id="email" placeholder="exemplo@email.com" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Data de nascimento <span>*</span></label>
+                                <input type="date" id="dataNasc" required>
+                            </div>
+                        </div>
+
+                        <div class="section-title">Endereço</div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>CEP <span>*</span></label>
+                                <div class="cep-group">
+                                    <input type="text" id="cep" placeholder="00000-000" maxlength="9" required>
+                                    <button type="button" class="btn-outline" onclick="buscarCep()">Buscar</button>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Número <span>*</span></label>
+                                <input type="text" id="numero" placeholder="Número" required oninput="this.value = this.value.replace(/\D/g, '')">
+                            </div>
+                            <div class="form-group" style="grid-column: span 2;">
+                                <label>Logradouro <span>*</span></label>
+                                <input type="text" id="logradouro" placeholder="Rua, Av..." required title="Por favor, preencha o logradouro">
+                            </div>
+                            <div class="form-group">
+                                <label>Complemento</label>
+                                <input type="text" id="complemento" placeholder="Apto, Bloco">
+                            </div>
+                            <div class="form-group">
+                                <label>Bairro <span>*</span></label>
+                                <input type="text" id="bairro" placeholder="Bairro" required title="Por favor, preencha o nome do bairro">
+                            </div>
+                            <div class="form-group">
+                                <label>Cidade <span>*</span></label>
+                                <input type="text" id="cidade" placeholder="Cidade" required title="Por favor, preencha o nome da cidade">
+                            </div>
+                            <div class="form-group">
+                                <label>Estado (UF) <span>*</span></label>
+                                <input type="text" id="uf" placeholder="UF" maxlength="2" required title="Por favor, preencha o nome do estado">
+                            </div>
+                        </div>
+
+                        <div class="helper-container">
+                            <div id="form-msg" class="error-msg"></div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="reset" class="btn-secondary">Limpar</button>
+                            <button type="submit" class="btn-primary" style="width: auto;">Confirmar Cadastro</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div id="modulo-lista" class="module-section">
+                <div class="card" style="margin: 0 auto 40px auto; max-width: 1000px;">
+                    <h2>Pessoas Cadastradas</h2>
+                    <p>Histórico de identidades ativas geradas pelo sistema.</p>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Nome Completo</th>
+                                    <th>Documento</th>
+                                    <th>E-mail</th>
+                                    <th>Login Gerado</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabela-corpo">
+                                <tr><td colspan="5" class="loading-msg">Buscando dados no servidor...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const $ = id => document.getElementById(id);
+
+        //FUNÇÃO DE VALIDAÇÃO DE CPF
+                function validarCPF(cpf) {
+            cpf = cpf.replace(/\D/g, '');
+            if (cpf.length !== 11) return false;
+            // Elimina CPFs com todos dígitos iguais
+            if (/^(\d)\1{10}$/.test(cpf)) return false;
+            
+            // Validação dos dois dígitos verificadores
+            let soma = 0;
+            let resto;
+            for (let i = 1; i <= 9; i++) {
+                soma += parseInt(cpf.substring(i - 1, i)) * (11 - i);
+            }
+            resto = (soma * 10) % 11;
+            if ((resto === 10) || (resto === 11)) resto = 0;
+            if (resto !== parseInt(cpf.substring(9, 10))) return false;
+            
+            soma = 0;
+            for (let i = 1; i <= 10; i++) {
+                soma += parseInt(cpf.substring(i - 1, i)) * (12 - i);
+            }
+            resto = (soma * 10) % 11;
+            if ((resto === 10) || (resto === 11)) resto = 0;
+            if (resto !== parseInt(cpf.substring(10, 11))) return false;
+            
+            return true;
+        }
+
+        // Declaração única das variáveis globais
+        const viewLogin = $('view-login');
+        const viewApp = $('view-app');
+        const sidebar = $('sidebar-admin');
+        const headerAdmin = $('header-admin');
+        const headerPublic = $('header-public');
+        const modal = $('successModal');
+        const modalLogin = $('modalLogin');
+        const modalSenha = $('modalSenha');
+        const closeModalBtn = $('closeModalBtn');
+        let userRole = null;
+
+        //  FUNÇÕES DE MODAL E LOGIN 
+        function mostrarModal(login, senha) {
+            modalLogin.innerText = login;
+            modalSenha.innerText = senha;
+            modal.style.display = 'flex';
+        }
+
+        function fecharModalEAcao() {
+            modal.style.display = 'none';
+            deslogar();
+        }
+
+        if (closeModalBtn) closeModalBtn.addEventListener('click', fecharModalEAcao);
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) fecharModalEAcao();
+        });
+
+        function toggleMenuVisibility() {
+            const menuLista = document.getElementById('menu-lista');
+            if (menuLista) {
+                menuLista.style.display = userRole === 'admin' ? 'block' : 'none';
+            }
+        }
+
+        async function fazerLogin() {
+            const user = document.getElementById('login-user').value;
+            const pass = document.getElementById('login-pass').value;
+            const erroDiv = document.getElementById('login-error');
+            try {
+                const resposta = await fetch('/verificar-login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ login: user, senha: pass })
+                });
+                if (resposta.ok) {
+                    const data = await resposta.json();
+                    userRole = data.role;
+                    atualizarPerfil(data.nome);
+                    toggleMenuVisibility();
+                    erroDiv.style.display = 'none';
+                    viewLogin.classList.remove('active');
+                    viewApp.classList.add('active');
+                    sidebar.classList.remove('hidden');
+                    headerAdmin.classList.remove('hidden');
+                    headerPublic.classList.add('hidden');
+                    mudarModulo('cadastro');
+                } else {
+                    erroDiv.innerText = "Usuário ou senha inválidos.";
+                    erroDiv.style.display = 'block';
+                    setTimeout(() => { erroDiv.style.display = 'none'; }, 3000);
+                }
+            } catch (error) {
+                console.error('Erro no login:', error);
+                erroDiv.innerText = "Erro de conexão com o servidor.";
+                erroDiv.style.display = 'block';
+            }
+        }
+
+        function atualizarPerfil(nomeCompleto) {
+            document.getElementById('nome-exibido').innerText = nomeCompleto;
+            const partes = nomeCompleto.trim().split(' ');
+            let iniciais = partes[0][0];
+            if (partes.length > 1) iniciais += partes[partes.length - 1][0];
+            document.getElementById('avatar-iniciais').innerText = iniciais.toUpperCase();
+        }
+
+        function acessarCadastroPublico() {
+            viewLogin.classList.remove('active');
+            viewApp.classList.add('active');
+            sidebar.classList.add('hidden');
+            headerAdmin.classList.add('hidden');
+            headerPublic.classList.remove('hidden');
+            toggleMenuVisibility();
+            mudarModulo('cadastro');
+        }
+
+        function voltarAoLogin() {
+            viewApp.classList.remove('active');
+            viewLogin.classList.add('active');
+            $('form-login').reset();
+        }
+
+        function deslogar() {
+            userRole = null;
+            toggleMenuVisibility();
+            sidebar.classList.add('hidden');
+            headerAdmin.classList.add('hidden');
+            voltarAoLogin();
+            $('form-login').reset();
+        }
+
+        function mudarModulo(aba) {
+            $('modulo-cadastro').classList.remove('active');
+            $('modulo-lista').classList.remove('active');
+            if($('menu-cadastro')) $('menu-cadastro').classList.remove('active');
+            if($('menu-lista')) $('menu-lista').classList.remove('active');
+            $('modulo-' + aba).classList.add('active');
+            if($('menu-' + aba)) $('menu-' + aba).classList.add('active');
+            if(aba === 'lista') carregarUsuarios();
+        }
+
+        //  VALIDAÇÕES FRONT-END 
+        // Higienização do campo login (usuário)
+        const loginUserInput = $('login-user');
+        loginUserInput.addEventListener('input', function(e) {
+            let value = e.target.value;
+            value = value.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            value = value.toLowerCase();
+            value = value.replace(/[^a-z0-9]/g, '');
+            e.target.value = value;
+        });
+
+        // Nome: maiúsculas, sem acentos, sem números
+        const nomeInput = $('nome');
+        nomeInput.addEventListener('input', function(e) {
+            let value = e.target.value;
+            value = value.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            value = value.toUpperCase();
+            value = value.replace(/[^A-Z\s]/g, '');
+            e.target.value = value;
+        });
+
+        // Documento (CPF/RG/CNH) – máscara e validação customizada
+        const docInput = $('documento');
+        if (docInput) {
+            docInput.addEventListener('input', function(e) {
+                let raw = e.target.value.replace(/\D/g, '');
+                const tipo = $('tipo-doc').value;
+                let formatted = raw;
+                
+                if (tipo === 'cpf') {
+                    raw = raw.slice(0, 11);
+                    // Aplica máscara
+                    if (raw.length > 9) formatted = raw.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+                    else if (raw.length > 6) formatted = raw.replace(/(\d{3})(\d{3})(\d{3})/, '$1.$2.$3');
+                    else if (raw.length > 3) formatted = raw.replace(/(\d{3})(\d{3})/, '$1.$2');
+                    else if (raw.length > 0) formatted = raw.replace(/(\d{3})/, '$1');
+                    
+                    // Validação
+                    if (raw.length === 11) {
+                        if (validarCPF(raw)) {
+                            docInput.setCustomValidity(''); // CPF válido
+                        } else {
+                            docInput.setCustomValidity('CPF inválido. Verifique o número de documento.');
+                        }
+                    } else if (raw.length > 0 && raw.length < 11) {
+                        docInput.setCustomValidity('CPF incompleto – digite os 11 números.');
+                    } else {
+                        docInput.setCustomValidity('');
+                    }
+                }
+                else if (tipo === 'rg') {
+                    raw = raw.slice(0, 9);
+                    if (raw.length > 7) formatted = raw.replace(/(\d{2})(\d{3})(\d{3})(\d{1})/, '$1.$2.$3-$4');
+                    else if (raw.length > 5) formatted = raw.replace(/(\d{2})(\d{3})(\d{3})/, '$1.$2.$3');
+                    else if (raw.length > 2) formatted = raw.replace(/(\d{2})(\d{3})/, '$1.$2');
+                    else if (raw.length > 0) formatted = raw.replace(/(\d{2})/, '$1');
+                    
+                    if (raw.length === 9) {
+                        docInput.setCustomValidity('');
+                    } else if (raw.length > 0 && raw.length !== 9) {
+                        docInput.setCustomValidity('RG deve conter 9 dígitos.');
+                    } else {
+                        docInput.setCustomValidity('');
+                    }
+                }
+                else if (tipo === 'cnh') {
+                    raw = raw.slice(0, 11);
+                    formatted = raw;
+                    if (raw.length === 11) {
+                        docInput.setCustomValidity('');
+                    } else if (raw.length > 0 && raw.length !== 11) {
+                        docInput.setCustomValidity('CNH deve conter 11 dígitos.');
+                    } else {
+                        docInput.setCustomValidity('');
+                    }
+                }
+                
+                e.target.value = formatted;
+            });
+        }
+
+        // CEP: máscara e consulta
+        const cepInput = $('cep');
+        if (cepInput) {
+            cepInput.addEventListener('input', e => {
+                let v = e.target.value.replace(/\D/g,'').slice(0,8);
+                if (v.length > 5) v = v.replace(/(\d{5})(\d{1,3})/,'$1-$2');
+                e.target.value = v;
+            });
+        }
+
+        // Data de nascimento: máxima = hoje
+        const t = new Date();
+        const yyyy = t.getFullYear();
+        const mm = String(t.getMonth() + 1).padStart(2, '0');
+        const dd = String(t.getDate()).padStart(2, '0');
+        const dataNascField = $('dataNasc');
+        if (dataNascField) dataNascField.max = `${yyyy}-${mm}-${dd}`;
+        // Validação customizada da data (balão nativo)
+        const dataInput = $('dataNasc');
+        if (dataInput) {
+            function validarDataFutura() {
+                const dataVal = dataInput.value;
+                if (dataVal) {
+                    const hoje = new Date();
+                    hoje.setHours(0, 0, 0, 0);
+                    const dataSelecionada = new Date(dataVal);
+                    if (dataSelecionada > hoje) {
+                        dataInput.setCustomValidity('Data de nascimento não pode ser futura.');
+                    } else {
+                        dataInput.setCustomValidity('');
+                    }
+                }
+            }
+            dataInput.addEventListener('change', validarDataFutura);
+            dataInput.addEventListener('input', validarDataFutura);
+        }
+
+        async function buscarCep() {
+        const cepField = $('cep');
+        const cepNumeros = cepField.value.replace(/\D/g, '');
+        if (cepNumeros.length !== 8) {
+            cepField.setCustomValidity('CEP deve conter 8 dígitos.');
+            cepField.reportValidity();
+            return;
+        }
+        try {
+            const r = await fetch(`https://viacep.com.br/ws/${cepNumeros}/json/`);
+            const d = await r.json();
+            if (d.erro) {
+                cepField.setCustomValidity('CEP não encontrado.');
+                cepField.reportValidity();
+                return;
+            }
+            // CEP válido: limpa mensagem e preenche endereço
+            cepField.setCustomValidity('');
+            $('logradouro').value = d.logradouro || '';
+            $('bairro').value = d.bairro || '';
+            $('cidade').value = d.localidade || '';
+            $('uf').value = d.uf || '';
+            $('numero').focus();
+        } catch {
+            cepField.setCustomValidity('Erro ao buscar CEP. Tente novamente.');
+            cepField.reportValidity();
+        }
+    }
+        //  SUBMISSÃO DO FORMULÁRIO 
+        const formCadastro = $('form-cadastro');
+        if (formCadastro) {
+            formCadastro.addEventListener('submit', async e => {
+                e.preventDefault();
+
+                // 1. Validação do documento (balão nativo)
+                if (!docInput.checkValidity()) {
+                    docInput.reportValidity();
+                    return;
+                }
+
+                // 2. Validação de e-mail (customizada)
+                const emailInput = $('email');
+                const emailVal = emailInput.value.trim();
+                const emailRegex = /^[^\s@]+@([^\s@]+\.)+[a-zA-Z]{2,}$/;
+                if (!emailRegex.test(emailVal)) {
+                    showHelper('E-mail inválido. Use o formato: nome@dominio.com (ex: usuario@email.com.br)', false);
+                    emailInput.focus();
+                    return;
+                }
+
+                // 3. Data de nascimento
+                // 3. Data de nascimento (balão nativo)
+                const dataInputSubmit = $('dataNasc');
+                if (!dataInputSubmit.checkValidity()) {
+                    dataInputSubmit.reportValidity();
+                    return;
+                }
+
+                // 4. CEP (balão nativo)
+                const cepField = $('cep');
+                if (!cepField.checkValidity()) {
+                    cepField.reportValidity();
+                    return;
+                }
+
+                // // 5. Número (obrigatório)
+                // const numeroVal = $('numero').value.trim();
+                // if (!numeroVal) {
+                //     showHelper('Número é obrigatório.', false);
+                //     return;
+                // }
+
+                // Se passou, envia
+                const btn = formCadastro.querySelector('button[type="submit"]');
+                const originalText = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = 'Processando...';
+
+                try {
+                    const res = await fetch('/pessoas', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            nome_completo: $('nome').value.toUpperCase(),
+                            tipo_documento: $('tipo-doc').value,
+                            documento: $('documento').value.replace(/\D/g, ''),
+                            email: emailVal,
+                            data_nascimento: dataVal,
+                            cep: cepVal,
+                            numero: numeroVal,
+                            complemento: $('complemento').value
+                        })
+                    });
+                    const json = await res.json();
+                    if (res.ok) {
+                        mostrarModal(json.login, json.senha_provisoria);
+                        formCadastro.reset();
+                    } else {
+                        let mensagemErro = 'Erro no cadastro.';
+                        if (json && json.detail) {
+                            if (typeof json.detail === 'string') mensagemErro = json.detail;
+                            else if (Array.isArray(json.detail)) mensagemErro = json.detail[0].msg;
+                            else if (typeof json.detail === 'object') mensagemErro = json.detail.message || JSON.stringify(json.detail);
+                        }
+                        showHelper(mensagemErro, false);
+                    }
+                } catch (erro) {
+                    console.error('Erro no fetch:', erro);
+                    showHelper('Erro de conexão. Verifique o servidor.', false);
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
+                }
+            });
+        }
+
+        // ARREGAR LISTA DE USUÁRIOS (APENAS ADMIN)
+        async function carregarUsuarios() {
+            const tbody = $('tabela-corpo');
+            if (!tbody) return;
+            if (userRole !== 'admin') {
+                tbody.innerHTML = '<tr><td colspan="5" class="loading-msg">Acesso restrito a administradores.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = '<tr><td colspan="5" class="loading-msg">Buscando dados...</td></tr>';
+            try {
+                const resposta = await fetch('/pessoas', { headers: { 'user_role': 'admin' } });
+                if (!resposta.ok) {
+                    if (resposta.status === 403) throw new Error('Acesso negado');
+                    throw new Error('Erro ao carregar');
+                }
+                const usuarios = await resposta.json();
+                tbody.innerHTML = '';
+                if (usuarios.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="loading-msg">Nenhum usuário cadastrado.</td></tr>';
+                    return;
+                }
+                usuarios.forEach(user => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>#${user.id}</td>
+                        <td style="font-weight: 500;">${user.nome_completo}</td>
+                        <td>${user.documento}</td>
+                        <td>${user.email}</td>
+                        <td><span class="tag-login">${user.login}</span></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (erro) {
+                tbody.innerHTML = '<tr><td colspan="5" class="loading-msg" style="color: red;">Erro ao carregar dados. Acesso negado ou servidor offline.</td></tr>';
+            }
+        }
+
+        function atualizarMascaraDoc() {
+            const tipo = $('tipo-doc').value;
+            const input = $('documento');
+            const label = $('label-doc');
+            input.value = '';
+            if (tipo === 'cpf') {
+                label.innerText = 'CPF *';
+                input.placeholder = '000.000.000-00';
+            } else if (tipo === 'rg') {
+                label.innerText = 'RG *';
+                input.placeholder = '00.000.000-0';
+            } else {
+                label.innerText = 'CNH *';
+                input.placeholder = '00000000000';
+            }
+        }
+        // Mensagem personalizada para o campo Número (required)
+const numeroInput = $('numero');
+if (numeroInput) {
+    numeroInput.addEventListener('invalid', function(e) {
+        if (this.validity.valueMissing) {
+            this.setCustomValidity('Por favor, preencha o número do endereço');
+        }
+    });
+    numeroInput.addEventListener('input', function() {
+        this.setCustomValidity(''); // limpa a mensagem ao digitar
+    });
+}
+    </script>
+</body>
+</html>
