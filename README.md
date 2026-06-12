@@ -64,3 +64,5 @@ Execute no terminal: pytest
 - Persistência: Arquivo JSON para simplificação, estruturado para permitir futura migração para bancos relacionais.
 - Segurança: Implementada via verificação de sessão/role, garantindo que usuários comuns não visualizem dados sensíveis de terceiros.
 - Normalização: Utilização de unicodedata para tratar acentuação, garantindo que os dados persistidos estejam em conformidade com as regras do case.
+
+- [📄 Clique aqui para acessar o Documento de Evidências Técnicas (PDF)](./EVIDENCIAS_CASE_ITAU_BEATRIZ_GOMES.pdf)
